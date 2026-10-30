@@ -17,23 +17,51 @@ export class ModelRouter {
     const providers = await getStoredProviders();
     const roleMappings = await getRoleMappings();
 
+    const isReady = (p: ProviderConfig) =>
+      p.enabled && (Boolean(p.apiKey && p.apiKey.trim().length > 0) || p.kind === 'ollama');
+
+    const hasKey = (p: ProviderConfig) =>
+      Boolean(p.apiKey && p.apiKey.trim().length > 0) || p.kind === 'ollama';
+
     const roleMapping = roleMappings.find((m) => m.role === role);
     let selectedProvider: ProviderConfig | undefined;
     let selectedModel: string | undefined;
 
     if (roleMapping) {
-      selectedProvider = providers.find((p) => p.id === roleMapping.providerId && p.enabled);
-      selectedModel = roleMapping.model;
+      const exact = providers.find((p) => p.id === roleMapping.providerId && isReady(p));
+      if (exact) {
+        selectedProvider = exact;
+        selectedModel = roleMapping.model;
+      } else {
+        const withKey = providers.find((p) => p.id === roleMapping.providerId && hasKey(p));
+        if (withKey) {
+          selectedProvider = withKey;
+          selectedModel = roleMapping.model;
+        }
+      }
     }
 
     if (!selectedProvider) {
-      // Fallback: first enabled provider
-      selectedProvider = providers.find((p) => p.enabled);
+      selectedProvider = providers.find(isReady);
+      if (selectedProvider) {
+        selectedModel = selectedProvider.defaultModel;
+      }
     }
 
     if (!selectedProvider) {
-      // Fallback: Ollama or OpenAI even if not explicitly toggled
-      selectedProvider = providers.find((p) => p.id === 'ollama') || providers[0];
+      selectedProvider = providers.find(hasKey);
+      if (selectedProvider) {
+        selectedModel = selectedProvider.defaultModel;
+      }
+    }
+
+    if (!selectedProvider) {
+      throw new ProviderError(
+        'INVALID_KEY',
+        'No AI provider is configured. Please open TabPilot Settings (gear icon in the top right) and enter an API key for your chosen provider.',
+        400,
+        'Open Settings -> Providers, enter your API key, and make sure the provider is enabled.'
+      );
     }
 
     return {
@@ -49,6 +77,11 @@ export class ModelRouter {
 
     if (request.providerId) {
       provider = providers.find((p) => p.id === request.providerId);
+      if (provider && !model) {
+        const roleMappings = await getRoleMappings();
+        const mapping = roleMappings.find((m) => m.providerId === provider?.id);
+        model = mapping?.model || provider.defaultModel;
+      }
     }
 
     if (!provider) {
@@ -64,6 +97,13 @@ export class ModelRouter {
         400,
         'Open options page and set up your API key.'
       );
+    }
+
+    if (provider.apiKey) {
+      provider = {
+        ...provider,
+        apiKey: provider.apiKey.trim().replace(/^["']|["']$/g, '').replace(/^Bearer\s+/i, ''),
+      };
     }
 
     const adapter = createProviderAdapter(provider);

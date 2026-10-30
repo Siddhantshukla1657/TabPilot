@@ -39,7 +39,22 @@ export class AnthropicAdapter extends BaseAdapter {
     }
   }
 
+  private getCleanKey(): string {
+    const raw = this.config.apiKey || '';
+    return raw.trim().replace(/^["']|["']$/g, '').replace(/^Bearer\s+/i, '');
+  }
+
   async chat(request: ChatCompletionRequest): Promise<ChatCompletionResponse> {
+    const cleanKey = this.getCleanKey();
+    if (!cleanKey) {
+      throw new ProviderError(
+        'INVALID_KEY',
+        `No API key configured for ${this.config.name}. Please paste your Anthropic API key and click Save.`,
+        401,
+        `Enter your API key for ${this.config.name}.`
+      );
+    }
+
     const base = this.cleanBaseUrl();
     const model = request.model || this.config.defaultModel;
 
@@ -128,7 +143,7 @@ export class AnthropicAdapter extends BaseAdapter {
 
     const headers: Record<string, string> = {
       'Content-Type': 'application/json',
-      'x-api-key': this.config.apiKey.trim(),
+      'x-api-key': cleanKey,
       'anthropic-version': '2023-06-01',
       'anthropic-dangerous-direct-browser-access': 'true',
       ...this.config.customHeaders,

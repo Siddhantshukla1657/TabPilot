@@ -118,7 +118,8 @@ export class ProviderError extends Error {
     message: string,
     public readonly status?: number,
     public readonly remediation?: string,
-    public readonly originalError?: unknown
+    public readonly originalError?: unknown,
+    public readonly details?: unknown
   ) {
     super(message);
     this.name = 'ProviderError';

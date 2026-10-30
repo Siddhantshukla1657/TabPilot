@@ -2,7 +2,7 @@ import { CORE_TOOLS, validateToolArgs } from '@/tools/registry';
 import { assessActionRisk } from '@/tools/risk';
 import { ModelRouter } from '@/providers/router';
 import { getSafetySettings, addGrantedOrigin, saveRunHistoryItem } from '@/storage/local';
-import { ChatMessage, ToolCall } from '@/types/llm';
+import { ChatMessage, ToolCall, ProviderError } from '@/types/llm';
 import { LoopGuards } from './guards';
 import { extractJsonToolCalls } from './json-fallback';
 import { captureCurrentTabScreenshot } from './screenshot';
@@ -33,6 +33,11 @@ export interface OrchestratorEvent {
   actionSummary?: string;
   status?: 'running' | 'ok' | 'failed' | 'skipped' | 'waiting_confirmation';
   error?: string;
+  errorCode?: string;
+  statusHttp?: number;
+  remediation?: string;
+  details?: unknown;
+  providerId?: string;
   confirmation?: PendingConfirmation;
   summary?: string;
 }
@@ -45,6 +50,7 @@ export class AgentOrchestrator {
   private pendingResolve?: (approved: boolean) => void;
   private listeners: EventListener[] = [];
   private guards?: LoopGuards;
+  private activeProviderId?: string;
 
   subscribe(listener: EventListener): () => void {
     this.listeners.push(listener);
@@ -87,7 +93,8 @@ export class AgentOrchestrator {
   async startRun(
     command: string,
     tabId: number,
-    mode: 'run' | 'dry_run' = 'run'
+    mode: 'run' | 'dry_run' = 'run',
+    providerId?: string
   ): Promise<void> {
     if (this.activeRunId) {
       await this.stop();
@@ -95,6 +102,7 @@ export class AgentOrchestrator {
 
     const runId = `run_${Date.now()}`;
     this.activeRunId = runId;
+    this.activeProviderId = providerId;
     this.isAborted = false;
 
     const safety = await getSafetySettings();
@@ -148,10 +156,37 @@ RULES:
 
     try {
       while (!this.isAborted) {
+        // Guard against internal browser pages (chrome://, about:, etc.)
+        const activeTabInfo = await browser.tabs.get(tabId).catch(() => null);
+        if (activeTabInfo?.url) {
+          const u = activeTabInfo.url.toLowerCase();
+          if (
+            u.startsWith('chrome://') ||
+            u.startsWith('about:') ||
+            u.startsWith('edge://') ||
+            u.startsWith('chrome-extension://') ||
+            u.startsWith('view-source:')
+          ) {
+            throw new Error(
+              `TabPilot cannot automate browser internal pages (${activeTabInfo.url}). Please navigate to any normal webpage (e.g. https://www.google.com or https://www.youtube.com) and try again.`
+            );
+          }
+        }
+
         // 1. Observe: Request snapshot from content script
         let snapshot: PageSnapshot;
         try {
-          const resp = await browser.tabs.sendMessage(tabId, { type: 'content.snapshot' }) as any;
+          let resp = (await browser.tabs.sendMessage(tabId, { type: 'content.snapshot' }).catch(() => null)) as any;
+          if (!resp && (browser as any).scripting?.executeScript) {
+            // Inject content script on the fly for tabs opened prior to extension installation
+            await (browser as any).scripting.executeScript({
+              target: { tabId },
+              files: ['content-scripts/content.js'],
+            }).catch(() => null);
+            await new Promise((r) => setTimeout(r, 200));
+            resp = (await browser.tabs.sendMessage(tabId, { type: 'content.snapshot' }).catch(() => null)) as any;
+          }
+
           if (!resp || !resp.ok) {
             throw new Error(resp?.error || 'Failed to capture page DOM snapshot');
           }
@@ -172,6 +207,7 @@ RULES:
         // 2. Plan: Ask LLM Planner
         const completion = await ModelRouter.chat({
           role: 'planner',
+          providerId: this.activeProviderId,
           messages,
           tools: CORE_TOOLS,
         });
@@ -426,6 +462,9 @@ RULES:
             type: 'error',
             runId,
             error: resultGuard.reason,
+            errorCode: 'REPEATED_FAILURE',
+            remediation: 'The agent attempted the same action repeatedly without changing page state. Try rephrasing your request or guiding it to an explicit element.',
+            details: { stepCount: this.guards.getStepCount(), lastTool: toolCall.name },
             summary: resultGuard.reason,
           });
           break;
@@ -452,6 +491,35 @@ RULES:
         await new Promise((r) => setTimeout(r, 400));
       }
     } catch (err: any) {
+      const isProvider = err instanceof ProviderError;
+      const errorCode = isProvider
+        ? err.code
+        : err?.message?.includes('Cannot connect to active tab')
+        ? 'TAB_DISCONNECTED'
+        : err?.message?.includes('cannot automate browser internal pages')
+        ? 'PAGE_RESTRICTED'
+        : err?.code || 'EXECUTION_ERROR';
+
+      const remediation = isProvider
+        ? err.remediation
+        : errorCode === 'TAB_DISCONNECTED'
+        ? 'Click "Take Control of Tab" or refresh the page to attach the extension.'
+        : errorCode === 'PAGE_RESTRICTED'
+        ? 'Navigate to any normal website (e.g. google.com or youtube.com).'
+        : undefined;
+
+      const statusHttp = isProvider ? err.status : undefined;
+      const details = {
+        name: err?.name,
+        code: errorCode,
+        statusHttp,
+        providerId: this.activeProviderId,
+        tabId,
+        message: err?.message || String(err),
+        stack: err?.stack,
+        rawDetails: err?.details,
+      };
+
       if (safety.enableRunHistory) {
         await saveRunHistoryItem({
           id: runId,
@@ -467,6 +535,11 @@ RULES:
         type: 'error',
         runId,
         error: err?.message || String(err),
+        errorCode,
+        statusHttp,
+        remediation,
+        details,
+        providerId: this.activeProviderId,
         summary: err?.message || 'Execution error occurred.',
       });
     } finally {

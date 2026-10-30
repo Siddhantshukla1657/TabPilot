@@ -71,12 +71,42 @@ export async function getStoredProviders(): Promise<ProviderConfig[]> {
 
 export async function saveProvider(config: ProviderConfig): Promise<void> {
   const providers = await getStoredProviders();
-  const idx = providers.findIndex((p) => p.id === config.id);
+  const rawKey = config.apiKey || '';
+  const cleanKey = rawKey.trim().replace(/^["']|["']$/g, '').replace(/^Bearer\s+/i, '');
+  const cleanConfig: ProviderConfig = {
+    ...config,
+    apiKey: cleanKey,
+    enabled: cleanKey.length > 0 || config.kind === 'ollama',
+  };
+
+  const idx = providers.findIndex((p) => p.id === cleanConfig.id);
   if (idx >= 0) {
-    providers[idx] = config;
+    providers[idx] = cleanConfig;
   } else {
-    providers.push(config);
+    providers.push(cleanConfig);
   }
+  await getStorageArea().set({ providers });
+
+  // If this provider is active/has key, auto-switch planner and unconfigured roles to this provider
+  if (cleanConfig.enabled) {
+    const mappings = await getRoleMappings();
+    for (const m of mappings) {
+      if (m.role === 'planner') {
+        m.providerId = cleanConfig.id;
+        m.model = cleanConfig.defaultModel;
+      } else {
+        const currentMapped = providers.find((p) => p.id === m.providerId);
+        if (!currentMapped || (!currentMapped.apiKey?.trim() && currentMapped.kind !== 'ollama')) {
+          m.providerId = cleanConfig.id;
+          m.model = cleanConfig.defaultModel;
+        }
+      }
+    }
+    await saveRoleMappings(mappings);
+  }
+}
+
+export async function saveAllProviders(providers: ProviderConfig[]): Promise<void> {
   await getStorageArea().set({ providers });
 }
 

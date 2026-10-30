@@ -16,7 +16,7 @@ export type IPCMessage =
   | { type: 'roleMappings.save'; mappings: RoleModelMapping[] }
   | { type: 'chat.prompt'; prompt: string; role?: ModelRole }
   | { type: 'models.list'; providerId: string }
-  | { type: 'run.start'; command: string; mode?: 'run' | 'dry_run' }
+  | { type: 'run.start'; command: string; mode?: 'run' | 'dry_run'; providerId?: string }
   | { type: 'run.stop' }
   | { type: 'confirm.answer'; approved: boolean }
   | { type: 'history.get' }
@@ -51,4 +51,11 @@ export type IPCResponse =
   | { type: 'confirm.answer.result'; ok: boolean }
   | { type: 'history.get.result'; history: RunHistoryItem[] }
   | { type: 'history.clear.result'; ok: boolean }
-  | { type: 'error'; message: string; remediation?: string };
+  | {
+      type: 'error';
+      message: string;
+      errorCode?: string;
+      status?: number;
+      remediation?: string;
+      details?: unknown;
+    };

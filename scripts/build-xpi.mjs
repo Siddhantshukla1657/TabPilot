@@ -18,3 +18,4 @@ const stats = fs.statSync(xpiFile);
 console.log(`Successfully generated Firefox .xpi extension:`);
 console.log(`  Path: ${xpiFile}`);
 console.log(`  Size: ${(stats.size / 1024).toFixed(2)} KB`);
+

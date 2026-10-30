@@ -13,13 +13,19 @@ export class OpenAICompatAdapter extends BaseAdapter {
     super(config);
   }
 
+  private getCleanKey(): string {
+    const raw = this.config.apiKey || '';
+    return raw.trim().replace(/^["']|["']$/g, '').replace(/^Bearer\s+/i, '');
+  }
+
   private getHeaders(): Record<string, string> {
+    const cleanKey = this.getCleanKey();
     const headers: Record<string, string> = {
       'Content-Type': 'application/json',
       ...this.config.customHeaders,
     };
-    if (this.config.apiKey && this.config.apiKey.trim()) {
-      headers['Authorization'] = `Bearer ${this.config.apiKey.trim()}`;
+    if (cleanKey) {
+      headers['Authorization'] = `Bearer ${cleanKey}`;
     }
     return headers;
   }
@@ -105,6 +111,16 @@ export class OpenAICompatAdapter extends BaseAdapter {
   }
 
   async chat(request: ChatCompletionRequest): Promise<ChatCompletionResponse> {
+    const cleanKey = this.getCleanKey();
+    if (this.config.kind !== 'ollama' && !cleanKey) {
+      throw new ProviderError(
+        'INVALID_KEY',
+        `No API key configured for ${this.config.name}. Please paste your ${this.config.name} API key in the top box and click Save.`,
+        401,
+        `Enter your API key for ${this.config.name}.`
+      );
+    }
+
     const base = this.cleanBaseUrl();
     const model = request.model || this.config.defaultModel;
 

@@ -15,10 +15,11 @@ export default defineConfig({
         'storage',
         'activeTab',
         'tabs',
+        'scripting',
         ...(isFirefox ? [] : ['sidePanel']),
       ],
       optional_permissions: isFirefox ? [] : ['debugger'],
-      optional_host_permissions: ['*://*/*'],
+      host_permissions: ['*://*/*'],
       action: {
         default_title: 'Open TabPilot',
       },

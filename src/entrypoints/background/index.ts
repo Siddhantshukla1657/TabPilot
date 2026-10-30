@@ -35,9 +35,21 @@ export default defineBackground(() => {
         .then((res) => sendResponse(res))
         .catch((err: unknown) => {
           if (err instanceof ProviderError) {
-            sendResponse({ type: 'error', message: err.message, remediation: err.remediation });
+            sendResponse({
+              type: 'error',
+              message: err.message,
+              errorCode: err.code,
+              status: err.status,
+              remediation: err.remediation,
+              details: err.details,
+            });
           } else {
-            sendResponse({ type: 'error', message: err instanceof Error ? err.message : String(err) });
+            sendResponse({
+              type: 'error',
+              message: err instanceof Error ? err.message : String(err),
+              errorCode: (err as any)?.code || 'EXECUTION_ERROR',
+              details: (err as any)?.stack,
+            });
           }
         });
       return true;
@@ -51,9 +63,16 @@ async function handleIPC(message: IPCMessage): Promise<IPCResponse> {
     case 'run.start': {
       const tabs = await browser.tabs.query({ active: true, currentWindow: true });
       const tab = tabs[0];
-      if (!tab?.id) return { type: 'error', message: 'No active tab found.' };
+      if (!tab?.id) {
+        return {
+          type: 'error',
+          message: 'No active browser tab found.',
+          errorCode: 'NO_ACTIVE_TAB',
+          remediation: 'Please open a webpage in your browser and try again.',
+        };
+      }
       // fire-and-forget; events stream back via run.event
-      orchestrator.startRun(message.command, tab.id, message.mode ?? 'run');
+      orchestrator.startRun(message.command, tab.id, message.mode ?? 'run', message.providerId);
       return { type: 'run.start.result', ok: true };
     }
 

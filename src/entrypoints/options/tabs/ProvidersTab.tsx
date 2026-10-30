@@ -145,15 +145,20 @@ export function ProvidersTab({ providers, onUpdateProvider }: ProvidersTabProps)
                   </div>
                 </div>
 
-                <label className="relative inline-flex items-center cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={p.enabled}
-                    onChange={(e) => onUpdateProvider({ ...p, enabled: e.target.checked })}
-                    className="sr-only peer"
-                  />
-                  <div className="w-11 h-6 bg-slate-300 peer-focus:outline-none rounded-full peer dark:bg-slate-700 peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all dark:border-slate-600 peer-checked:bg-brand-600"></div>
-                </label>
+                <div className="flex items-center gap-2">
+                  <span className={`text-xs font-medium ${p.enabled ? 'text-brand-600 dark:text-brand-400' : 'text-slate-400'}`}>
+                    {p.enabled ? 'Enabled' : 'Disabled'}
+                  </span>
+                  <label className="relative inline-flex items-center cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={p.enabled}
+                      onChange={(e) => onUpdateProvider({ ...p, enabled: e.target.checked })}
+                      className="sr-only peer"
+                    />
+                    <div className="w-11 h-6 bg-slate-300 peer-focus:outline-none rounded-full peer dark:bg-slate-700 peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all dark:border-slate-600 peer-checked:bg-brand-600"></div>
+                  </label>
+                </div>
               </div>
 
               <div className="mt-4 grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -166,7 +171,14 @@ export function ProvidersTab({ providers, onUpdateProvider }: ProvidersTabProps)
                       <input
                         type={showKeys[p.id] ? 'text' : 'password'}
                         value={p.apiKey}
-                        onChange={(e) => onUpdateProvider({ ...p, apiKey: e.target.value })}
+                        onChange={(e) => {
+                          const val = e.target.value;
+                          onUpdateProvider({
+                            ...p,
+                            apiKey: val,
+                            enabled: val.trim().length > 0 ? true : p.enabled,
+                          });
+                        }}
                         placeholder="Enter API key"
                         className="w-full text-sm font-mono px-3 py-2 pr-9 border rounded-lg bg-slate-50 dark:bg-slate-800/80 border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-brand-500"
                       />
@@ -234,15 +246,28 @@ export function ProvidersTab({ providers, onUpdateProvider }: ProvidersTabProps)
               </div>
 
               <div className="mt-4 pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between">
-                <button
-                  type="button"
-                  disabled={isTesting}
-                  onClick={() => handleTestConnection(p.id)}
-                  className="px-3 py-1.5 text-xs font-medium rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 transition flex items-center gap-1.5 disabled:opacity-50"
-                >
-                  <RefreshCw className={`w-3.5 h-3.5 ${isTesting ? 'animate-spin text-brand-600' : ''}`} />
-                  {isTesting ? 'Testing connection...' : 'Test connection'}
-                </button>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    disabled={isTesting}
+                    onClick={() => handleTestConnection(p.id)}
+                    className="px-3 py-1.5 text-xs font-medium rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 transition flex items-center gap-1.5 disabled:opacity-50"
+                  >
+                    <RefreshCw className={`w-3.5 h-3.5 ${isTesting ? 'animate-spin text-brand-600' : ''}`} />
+                    {isTesting ? 'Testing connection...' : 'Test connection'}
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      await onUpdateProvider(p);
+                      alert(`${p.name} settings saved successfully.`);
+                    }}
+                    className="px-3 py-1.5 text-xs font-medium rounded-lg bg-brand-600 hover:bg-brand-700 text-white transition shadow-xs"
+                  >
+                    Save Changes
+                  </button>
+                </div>
 
                 {testRes && (
                   <div className="flex items-center gap-2">

@@ -93,9 +93,23 @@ export class GeminiAdapter extends BaseAdapter {
     return clean;
   }
 
+  private getCleanKey(): string {
+    const raw = this.config.apiKey || '';
+    return raw.trim().replace(/^["']|["']$/g, '').replace(/^Bearer\s+/i, '');
+  }
+
   async chat(request: ChatCompletionRequest): Promise<ChatCompletionResponse> {
+    const apiKey = this.getCleanKey();
+    if (!apiKey) {
+      throw new ProviderError(
+        'INVALID_KEY',
+        `No API key configured for ${this.config.name}. Please paste your Gemini API key and click Save.`,
+        401,
+        `Enter your API key for ${this.config.name}.`
+      );
+    }
+
     const base = this.cleanBaseUrl();
-    const apiKey = this.config.apiKey.trim();
     const model = (request.model || this.config.defaultModel).replace(/^models\//, '');
 
     let systemInstruction: { parts: { text: string }[] } | undefined;
