@@ -22,6 +22,8 @@ const FINANCIAL_PATTERNS = [
   /\bcheckout\b/i,
   /\border\b/i,
   /\bsubscribe\b/i,
+  /\btransfer\b/i,
+  /\bfunds\b/i,
 ];
 
 const DESTRUCTIVE_PATTERNS = [

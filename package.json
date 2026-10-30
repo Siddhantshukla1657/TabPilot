@@ -11,6 +11,7 @@
     "build:firefox": "wxt build -b firefox --mv3",
     "zip": "wxt zip",
     "zip:firefox": "wxt zip -b firefox --mv3",
+    "build:xpi": "wxt zip -b firefox --mv3 && node scripts/build-xpi.mjs",
     "compile": "tsc --noEmit",
     "test": "vitest run",
     "postinstall": "wxt prepare"

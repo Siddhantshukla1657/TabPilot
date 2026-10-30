@@ -6,6 +6,7 @@ import {
   RoleModelMapping,
 } from './llm';
 import { OrchestratorEvent } from '@/core/orchestrator';
+import { RunHistoryItem } from '@/storage/local';
 
 export type IPCMessage =
   | { type: 'provider.test'; providerId: string }
@@ -18,6 +19,8 @@ export type IPCMessage =
   | { type: 'run.start'; command: string; mode?: 'run' | 'dry_run' }
   | { type: 'run.stop' }
   | { type: 'confirm.answer'; approved: boolean }
+  | { type: 'history.get' }
+  | { type: 'history.clear' }
   // Content script messages
   | { type: 'content.snapshot' }
   | { type: 'content.action'; action: string; args: Record<string, unknown> }
@@ -46,4 +49,6 @@ export type IPCResponse =
   | { type: 'run.start.result'; ok: boolean }
   | { type: 'run.stop.result'; ok: boolean }
   | { type: 'confirm.answer.result'; ok: boolean }
+  | { type: 'history.get.result'; history: RunHistoryItem[] }
+  | { type: 'history.clear.result'; ok: boolean }
   | { type: 'error'; message: string; remediation?: string };

@@ -5,6 +5,8 @@ import {
   getStoredProviders,
   saveProvider,
   saveRoleMappings,
+  getRunHistory,
+  clearRunHistory,
 } from '@/storage/local';
 import { IPCMessage, IPCResponse } from '@/types/ipc';
 import { ProviderError } from '@/types/llm';
@@ -107,6 +109,17 @@ async function handleIPC(message: IPCMessage): Promise<IPCResponse> {
         messages: [{ role: 'user', content: message.prompt }],
       });
       return { type: 'chat.prompt.result', response };
+    }
+
+    /* ── Run history (Phase 4) ────────────────── */
+    case 'history.get': {
+      const history = await getRunHistory();
+      return { type: 'history.get.result', history };
+    }
+
+    case 'history.clear': {
+      await clearRunHistory();
+      return { type: 'history.clear.result', ok: true };
     }
 
     default:

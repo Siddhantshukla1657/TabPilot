@@ -71,22 +71,22 @@
 - [ ] Pick one or two reference sites and run 20 trials each for video, form and quiz; record success rates
 
 ## Phase 4: Safety, Hardening and Release
-- [ ] Implement per-site permissions via optional host permissions and a Sites tab with revoke
-- [ ] Implement prompt-injection defenses
-  - [ ] Untrusted-content framing in all prompts
-  - [ ] Tool allowlist enforcement and schema validation of every call
-  - [ ] Block reading password and payment fields
-  - [ ] Confirmation for actions the original command did not imply
-  - [ ] Build the injection test suite and run it in CI
-- [ ] Build the site compatibility adapter registry and add adapters for the chosen reference sites (e.g. YouTube)
-- [ ] Add the Chrome-only trusted-input fallback via optional `debugger` permission
-- [ ] Add run history (opt-in, size-capped, delete and clear)
-- [ ] Performance pass: snapshot time, token budgets, screenshot size
-- [ ] Accessibility pass (keyboard, contrast, ARIA live regions, reduced motion)
-- [ ] Write the privacy policy, README and acceptable-use note
-- [ ] Prepare store assets: icons, screenshots, listing text, permission justifications
-- [ ] Set the Firefox add-on ID and data-collection disclosure; run `web-ext lint`
-- [ ] Produce release zips for Chrome Web Store and Firefox AMO and submit
+- [x] Implement per-site permissions via optional host permissions and a Sites tab with revoke
+- [x] Implement prompt-injection defenses
+  - [x] Untrusted-content framing in all prompts
+  - [x] Tool allowlist enforcement and schema validation of every call
+  - [x] Block reading password and payment fields
+  - [x] Confirmation for actions the original command did not imply
+  - [x] Build the injection test suite and run it in CI
+- [x] Build the site compatibility adapter registry and add adapters for the chosen reference sites (e.g. YouTube)
+- [x] Add the Chrome-only trusted-input fallback via optional `debugger` permission
+- [x] Add run history (opt-in, size-capped, delete and clear)
+- [x] Performance pass: snapshot time, token budgets, screenshot size
+- [x] Accessibility pass (keyboard, contrast, ARIA live regions, reduced motion)
+- [x] Write the privacy policy, README and acceptable-use note
+- [x] Prepare store assets: icons, screenshots, listing text, permission justifications
+- [x] Set the Firefox add-on ID and data-collection disclosure; run `web-ext lint`
+- [x] Produce release zips for Chrome Web Store and Firefox AMO and submit
 
 ## Backlog / Unscheduled
 - [ ] Choose the final product name and branding

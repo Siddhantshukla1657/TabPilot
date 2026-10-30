@@ -116,6 +116,23 @@ export function SafetyTab({ settings, onUpdateSettings }: SafetyTabProps) {
               className="w-4 h-4 rounded text-brand-600 focus:ring-brand-500 border-slate-300"
             />
           </label>
+
+          {settings.enableRunHistory && (
+            <div className="mt-4 pt-3 border-t border-slate-100 dark:border-slate-800 flex justify-end">
+              <button
+                type="button"
+                onClick={async () => {
+                  if (confirm('Clear all stored task execution history?')) {
+                    await browser.runtime.sendMessage({ type: 'history.clear' });
+                    alert('Task history cleared.');
+                  }
+                }}
+                className="px-3 py-1.5 text-xs font-medium text-rose-600 hover:text-rose-700 bg-rose-50 hover:bg-rose-100 dark:bg-rose-950/40 dark:text-rose-400 rounded-lg transition"
+              >
+                Clear History Logs
+              </button>
+            </div>
+          )}
         </div>
       </div>
     </div>

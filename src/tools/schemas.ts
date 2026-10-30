@@ -22,7 +22,13 @@ export const PageScrollSchema = z.object({
 });
 
 export const PageNavigateSchema = z.object({
-  url: z.string().url().describe('The full URL to navigate to'),
+  url: z
+    .string()
+    .url()
+    .refine((u) => /^https?:\/\//i.test(u), {
+      message: 'URL must start with http:// or https://',
+    })
+    .describe('The full URL to navigate to'),
 });
 
 export const PageWaitSchema = z.object({

@@ -134,3 +134,30 @@ export async function removeGrantedOrigin(origin: string): Promise<void> {
   const filtered = origins.filter((o) => o !== origin);
   await getStorageArea().set({ grantedOrigins: filtered });
 }
+
+export interface RunHistoryItem {
+  id: string;
+  command: string;
+  startedAt: string;
+  completedAt?: string;
+  status: 'ok' | 'failed' | 'aborted';
+  stepCount: number;
+  summary?: string;
+}
+
+export async function getRunHistory(): Promise<RunHistoryItem[]> {
+  const store = getStorageArea();
+  const res = await store.get('runHistory');
+  return res.runHistory || [];
+}
+
+export async function saveRunHistoryItem(item: RunHistoryItem, maxItems = 50): Promise<void> {
+  const history = await getRunHistory();
+  // Prepend latest item, capped at maxItems
+  const updated = [item, ...history.filter(h => h.id !== item.id)].slice(0, maxItems);
+  await getStorageArea().set({ runHistory: updated });
+}
+
+export async function clearRunHistory(): Promise<void> {
+  await getStorageArea().set({ runHistory: [] });
+}

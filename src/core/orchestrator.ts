@@ -1,7 +1,7 @@
 import { CORE_TOOLS, validateToolArgs } from '@/tools/registry';
 import { assessActionRisk } from '@/tools/risk';
 import { ModelRouter } from '@/providers/router';
-import { getSafetySettings } from '@/storage/local';
+import { getSafetySettings, addGrantedOrigin, saveRunHistoryItem } from '@/storage/local';
 import { ChatMessage, ToolCall } from '@/types/llm';
 import { LoopGuards } from './guards';
 import { extractJsonToolCalls } from './json-fallback';
@@ -110,6 +110,16 @@ export class AgentOrchestrator {
     };
     await setActiveRunState(runState);
 
+    try {
+      const tab = await browser.tabs.get(tabId);
+      if (tab?.url) {
+        const origin = new URL(tab.url).origin;
+        await addGrantedOrigin(origin);
+      }
+    } catch {
+      // Ignore if tab info cannot be retrieved
+    }
+
     this.emit({ type: 'start', runId, summary: `Starting run: "${command}"` });
 
     const messages: ChatMessage[] = [
@@ -192,6 +202,17 @@ RULES:
         if (toolCall.name === 'done') {
           const summary = (validatedArgs.summary as string) || completion.text || 'Completed.';
           await setActiveRunState(null);
+          if (safety.enableRunHistory) {
+            await saveRunHistoryItem({
+              id: runId,
+              command,
+              startedAt: runState.startedAt,
+              completedAt: new Date().toISOString(),
+              status: 'ok',
+              stepCount: this.guards.getStepCount(),
+              summary,
+            });
+          }
           this.emit({ type: 'done', runId, summary });
           break;
         }
@@ -431,6 +452,17 @@ RULES:
         await new Promise((r) => setTimeout(r, 400));
       }
     } catch (err: any) {
+      if (safety.enableRunHistory) {
+        await saveRunHistoryItem({
+          id: runId,
+          command,
+          startedAt: runState.startedAt,
+          completedAt: new Date().toISOString(),
+          status: 'failed',
+          stepCount: this.guards?.getStepCount() ?? 0,
+          summary: err?.message || 'Execution error occurred.',
+        });
+      }
       this.emit({
         type: 'error',
         runId,
