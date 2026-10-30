@@ -18,3 +18,4 @@ export function createProviderAdapter(config: ProviderConfig): ProviderAdapter {
       return new OpenAICompatAdapter(config);
   }
 }
+

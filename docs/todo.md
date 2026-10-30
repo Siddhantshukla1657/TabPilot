@@ -25,49 +25,49 @@
 - [x] Verify the dev build loads and chats on Chrome and Firefox with all six providers
 
 ## Phase 2: Page Control and Agent Loop
-- [ ] Build static fixture pages (forms, buttons, shadow DOM, iframe, overlay) for testing
-- [ ] Implement the content-script snapshot builder
-  - [ ] Visible interactive elements with roles, names, values and states
-  - [ ] Stable ID map with re-resolution after DOM changes
-  - [ ] Open shadow DOM and `all_frames` iframe handling
-  - [ ] Exclude password fields; apply size budget (viewport-first)
-- [ ] Implement page actions: click, type, select, scroll, navigate, wait-for
-  - [ ] Realistic event sequences; native value setter + `input`/`change` for typing
-  - [ ] Result codes (`ok`, `not_found`, `blocked`) and settle-wait
-- [ ] Implement screenshot capture with downscaling and vision capability check
-- [ ] Define the tool registry with Zod schemas and risk classes
-- [ ] Implement the orchestrator loop (observe, plan, act)
-  - [ ] Step limit, repeated-action detection, error budget
-  - [ ] Persist run state in `storage.session`; resume after service-worker restart
-  - [ ] Port keep-alive while a run is active
-- [ ] Implement the prompted-JSON fallback for models without tool calling (parse, one repair retry)
-- [ ] Implement per-role model routing and the Models tab in settings
-- [ ] Build the chat UI step log, Stop button and dry-run mode
-- [ ] Implement the confirmation gate (risk classifier, confirmation card, approve/deny logging)
+- [x] Build static fixture pages (forms, buttons, shadow DOM, iframe, overlay) for testing
+- [x] Implement the content-script snapshot builder
+  - [x] Visible interactive elements with roles, names, values and states
+  - [x] Stable ID map with re-resolution after DOM changes
+  - [x] Open shadow DOM and `all_frames` iframe handling
+  - [x] Exclude password fields; apply size budget (viewport-first)
+- [x] Implement page actions: click, type, select, scroll, navigate, wait-for
+  - [x] Realistic event sequences; native value setter + `input`/`change` for typing
+  - [x] Result codes (`ok`, `not_found`, `blocked`) and settle-wait
+- [x] Implement screenshot capture with downscaling and vision capability check
+- [x] Define the tool registry with Zod schemas and risk classes
+- [x] Implement the orchestrator loop (observe, plan, act)
+  - [x] Step limit, repeated-action detection, error budget
+  - [x] Persist run state in `storage.session`; resume after service-worker restart
+  - [x] Port keep-alive while a run is active
+- [x] Implement the prompted-JSON fallback for models without tool calling (parse, one repair retry)
+- [x] Implement per-role model routing and the Models tab in settings
+- [x] Build the chat UI step log, Stop button and dry-run mode
+- [x] Implement the confirmation gate (risk classifier, confirmation card, approve/deny logging)
 - [ ] Write e2e tests (Playwright for Chrome, `web-ext` run for Firefox) using the mock LLM
 - [ ] Manual check: a 5+ step task works on both browsers and Stop halts it immediately
 
 ## Phase 3: Task Skills: Video, Forms, Quizzes
-- [ ] Add a fixture video player page (with a "next" button, playlist and `ended` event)
-- [ ] Implement the video skill
-  - [ ] Find the main video (including iframes)
-  - [ ] Seek to end minus N, play/pause, speed
-  - [ ] Detect `ended` and click the "next" control (snapshot first, LLM when ambiguous)
-  - [ ] Handle live streams and show the watch-tracking warning
-- [ ] Build the local profile editor (key-value, import/export JSON)
-- [ ] Implement the form skill
-  - [ ] Scan fields (label, type, options, required)
-  - [ ] Mapper-model call with a strict `{field_id: value}` schema
-  - [ ] Fill with real events; custom dropdown support
-  - [ ] Highlight filled fields and list unmatched ones
-  - [ ] Re-read validation errors and correct once
-- [ ] Implement the quiz skill
-  - [ ] Extract questions and options (single, multi-select, free text)
-  - [ ] Structured answers with schema validation and one re-ask
-  - [ ] Optional screenshot for image-based questions when the model has vision
-  - [ ] Click or type answers, move to the next question
-- [ ] Add skill routing to the planner prompt and tool list
-- [ ] Add fixture tests for each skill and run them against every provider's contract mock
+- [x] Add a fixture video player page (with a "next" button, playlist and `ended` event)
+- [x] Implement the video skill
+  - [x] Find the main video (including iframes)
+  - [x] Seek to end minus N, play/pause, speed
+  - [x] Detect `ended` and click the "next" control (snapshot first, LLM when ambiguous)
+  - [x] Handle live streams and show the watch-tracking warning
+- [x] Build the local profile editor (key-value, import/export JSON)
+- [x] Implement the form skill
+  - [x] Scan fields (label, type, options, required)
+  - [x] Mapper-model call with a strict `{field_id: value}` schema
+  - [x] Fill with real events; custom dropdown support
+  - [x] Highlight filled fields and list unmatched ones
+  - [x] Re-read validation errors and correct once
+- [x] Implement the quiz skill
+  - [x] Extract questions and options (single, multi-select, free text)
+  - [x] Structured answers with schema validation and one re-ask
+  - [x] Optional screenshot for image-based questions when the model has vision
+  - [x] Click or type answers, move to the next question
+- [x] Add skill routing to the planner prompt and tool list
+- [x] Add fixture tests for each skill and run them against every provider's contract mock
 - [ ] Pick one or two reference sites and run 20 trials each for video, form and quiz; record success rates
 
 ## Phase 4: Safety, Hardening and Release

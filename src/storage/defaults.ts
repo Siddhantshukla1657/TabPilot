@@ -94,3 +94,4 @@ export const DEFAULT_SAFETY_SETTINGS: SafetySettings = {
   maxStepsPerRun: 25,
   enableRunHistory: false,
 };
+

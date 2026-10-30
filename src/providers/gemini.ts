@@ -278,3 +278,4 @@ export class GeminiAdapter extends BaseAdapter {
     return new ProviderError('UNKNOWN_ERROR', msg);
   }
 }
+

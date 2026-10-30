@@ -69,3 +69,4 @@ describe('Storage Layer', () => {
     expect(origins).not.toContain('https://example.com');
   });
 });
+

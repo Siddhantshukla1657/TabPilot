@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>TabPilot Fixture – Simple Form</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 600px; margin: 40px auto; padding: 0 20px; }
+    h1 { font-size: 1.4rem; }
+    label { display: block; margin-top: 16px; font-weight: 600; font-size: 0.9rem; }
+    input, select, textarea {
+      display: block; width: 100%; padding: 8px 10px; margin-top: 4px;
+      border: 1px solid #ccc; border-radius: 6px; font-size: 0.9rem; box-sizing: border-box;
+    }
+    .row { display: flex; gap: 12px; }
+    .row > div { flex: 1; }
+    button {
+      margin-top: 20px; padding: 10px 24px; background: #4f46e5; color: white;
+      border: none; border-radius: 6px; cursor: pointer; font-size: 0.9rem; font-weight: 600;
+    }
+    button:hover { background: #4338ca; }
+    #result { margin-top: 20px; padding: 12px; background: #f0fdf4; border: 1px solid #86efac;
+              border-radius: 6px; display: none; font-size: 0.85rem; color: #166534; }
+  </style>
+</head>
+<body>
+  <h1>Application Form</h1>
+  <p>This is a TabPilot test fixture for the form-filling agent skill.</p>
+  <form id="app-form">
+    <div class="row">
+      <div>
+        <label for="firstName">First Name *</label>
+        <input type="text" id="firstName" name="firstName" required placeholder="First name" />
+      </div>
+      <div>
+        <label for="lastName">Last Name *</label>
+        <input type="text" id="lastName" name="lastName" required placeholder="Last name" />
+      </div>
+    </div>
+    <label for="email">Email Address *</label>
+    <input type="email" id="email" name="email" required placeholder="your@email.com" />
+    <label for="phone">Phone Number</label>
+    <input type="tel" id="phone" name="phone" placeholder="+1 555-000-0000" />
+    <label for="college">College / University</label>
+    <input type="text" id="college" name="college" placeholder="Your institution" />
+    <label for="country">Country</label>
+    <select id="country" name="country">
+      <option value="">Select country</option>
+      <option value="US">United States</option>
+      <option value="IN">India</option>
+      <option value="GB">United Kingdom</option>
+      <option value="CA">Canada</option>
+      <option value="AU">Australia</option>
+    </select>
+    <label for="message">Message (optional)</label>
+    <textarea id="message" name="message" rows="3" placeholder="Anything else?"></textarea>
+    <label>
+      <input type="checkbox" id="terms" name="terms" />
+      I agree to the <a href="#">Terms and Conditions</a>
+    </label>
+    <button type="submit" id="submit-btn">Submit Application</button>
+  </form>
+  <div id="result">
+    ✅ Form submitted successfully! (This is a test fixture – no data was sent.)
+  </div>
+  <script>
+    document.getElementById('app-form').addEventListener('submit', function(e) {
+      e.preventDefault();
+      document.getElementById('result').style.display = 'block';
+      document.getElementById('submit-btn').textContent = 'Submitted ✓';
+      document.getElementById('submit-btn').disabled = true;
+    });
+  </script>
+</body>
+</html>
+

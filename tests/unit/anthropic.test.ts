@@ -82,3 +82,4 @@ describe('AnthropicAdapter', () => {
     expect(result.usage?.totalTokens).toBe(50);
   });
 });
+

@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>TabPilot Fixture – Quiz</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 640px; margin: 40px auto; padding: 0 20px; }
+    h1 { font-size: 1.3rem; color: #1e1b4b; }
+    .question { margin-top: 28px; }
+    .question h2 { font-size: 1rem; font-weight: 700; color: #1e293b; margin-bottom: 12px; }
+    .option { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+    .option input[type="radio"], .option input[type="checkbox"] { cursor: pointer; }
+    .option label { cursor: pointer; font-size: 0.9rem; }
+    input[type="text"] {
+      display: block; width: 100%; padding: 8px 10px; margin-top: 4px;
+      border: 1px solid #ccc; border-radius: 6px; font-size: 0.9rem; box-sizing: border-box;
+    }
+    button {
+      margin-top: 28px; padding: 10px 24px; background: #4f46e5; color: white;
+      border: none; border-radius: 6px; cursor: pointer; font-size: 0.9rem; font-weight: 600;
+    }
+    button:hover { background: #4338ca; }
+    #result { display: none; margin-top: 20px; padding: 14px; background: #f0fdf4;
+              border: 1px solid #86efac; border-radius: 8px; font-size: 0.85rem; color: #166534; }
+  </style>
+</head>
+<body>
+  <h1>Knowledge Check – Web Technologies</h1>
+  <p style="color:#64748b; font-size:0.85rem;">TabPilot test fixture for the quiz answerer skill.</p>
+  <form id="quiz-form">
+    <div class="question">
+      <h2>1. Which protocol is used for secure web communication?</h2>
+      <div class="option">
+        <input type="radio" name="q1" id="q1a" value="HTTP" />
+        <label for="q1a">HTTP</label>
+      </div>
+      <div class="option">
+        <input type="radio" name="q1" id="q1b" value="HTTPS" />
+        <label for="q1b">HTTPS</label>
+      </div>
+      <div class="option">
+        <input type="radio" name="q1" id="q1c" value="FTP" />
+        <label for="q1c">FTP</label>
+      </div>
+      <div class="option">
+        <input type="radio" name="q1" id="q1d" value="SSH" />
+        <label for="q1d">SSH</label>
+      </div>
+    </div>
+
+    <div class="question">
+      <h2>2. Which of the following are JavaScript array methods? (Select all that apply)</h2>
+      <div class="option">
+        <input type="checkbox" name="q2" id="q2a" value="map" />
+        <label for="q2a">map()</label>
+      </div>
+      <div class="option">
+        <input type="checkbox" name="q2" id="q2b" value="filter" />
+        <label for="q2b">filter()</label>
+      </div>
+      <div class="option">
+        <input type="checkbox" name="q2" id="q2c" value="execute" />
+        <label for="q2c">execute()</label>
+      </div>
+      <div class="option">
+        <input type="checkbox" name="q2" id="q2d" value="reduce" />
+        <label for="q2d">reduce()</label>
+      </div>
+    </div>
+
+    <div class="question">
+      <h2>3. What does CSS stand for?</h2>
+      <input type="text" id="q3" name="q3" placeholder="Your answer..." />
+    </div>
+
+    <div class="question">
+      <h2>4. Which HTML tag is used for the largest heading?</h2>
+      <div class="option">
+        <input type="radio" name="q4" id="q4a" value="h6" />
+        <label for="q4a">&lt;h6&gt;</label>
+      </div>
+      <div class="option">
+        <input type="radio" name="q4" id="q4b" value="h1" />
+        <label for="q4b">&lt;h1&gt;</label>
+      </div>
+      <div class="option">
+        <input type="radio" name="q4" id="q4c" value="header" />
+        <label for="q4c">&lt;header&gt;</label>
+      </div>
+    </div>
+
+    <button type="submit" id="submit-quiz">Submit Answers</button>
+  </form>
+  <div id="result">
+    ✅ Quiz submitted! (This is a test fixture – answers were captured for agent verification.)
+  </div>
+  <script>
+    document.getElementById('quiz-form').addEventListener('submit', function(e) {
+      e.preventDefault();
+      document.getElementById('result').style.display = 'block';
+      document.getElementById('submit-quiz').disabled = true;
+    });
+  </script>
+</body>
+</html>
+

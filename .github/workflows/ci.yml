@@ -51,3 +51,4 @@ jobs:
         with:
           name: tabpilot-firefox
           path: .output/*-firefox*.zip
+

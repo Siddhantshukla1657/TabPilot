@@ -132,3 +132,4 @@ export interface ConnectionTestResult {
   availableModels?: string[];
   error?: ProviderError;
 }
+
