@@ -1,0 +1,53 @@
+name: CI
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+    branches: [main, master]
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Type check
+        run: npm run compile
+
+      - name: Run unit and contract tests
+        run: npm run test
+
+      - name: Build Chrome MV3 extension
+        run: npm run build
+
+      - name: Build Firefox MV3 extension
+        run: npm run build:firefox
+
+      - name: Create release zip packages
+        run: |
+          npm run zip
+          npm run zip:firefox
+
+      - name: Upload Chrome Extension artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: tabpilot-chrome
+          path: .output/*-chrome*.zip
+
+      - name: Upload Firefox Extension artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: tabpilot-firefox
+          path: .output/*-firefox*.zip
