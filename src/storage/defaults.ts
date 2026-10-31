@@ -29,7 +29,7 @@ export const DEFAULT_PROVIDERS: ProviderConfig[] = [
     name: 'NVIDIA NIM',
     baseUrl: 'https://integrate.api.nvidia.com/v1',
     apiKey: '',
-    defaultModel: 'meta/llama-3.1-70b-instruct',
+    defaultModel: 'meta/llama-3.3-70b-instruct',
     enabled: false,
   },
   {
@@ -38,7 +38,7 @@ export const DEFAULT_PROVIDERS: ProviderConfig[] = [
     name: 'Ollama (Local)',
     baseUrl: 'http://localhost:11434/v1',
     apiKey: '',
-    defaultModel: 'llama3.2',
+    defaultModel: 'gemma4:latest',
     enabled: false,
   },
   {

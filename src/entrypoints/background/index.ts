@@ -22,6 +22,53 @@ export default defineBackground(() => {
       .catch((err: unknown) => console.warn('[TabPilot] sidePanel behavior:', err));
   }
 
+  // Setup DeclarativeNetRequest rules so local Ollama requests bypass browser origin restrictions
+  if (typeof chrome !== 'undefined' && (chrome as any).declarativeNetRequest?.updateDynamicRules) {
+    (chrome as any).declarativeNetRequest.updateDynamicRules({
+      removeRuleIds: [11434, 11435],
+      addRules: [
+        {
+          id: 11434,
+          priority: 1,
+          action: {
+            type: 'modifyHeaders',
+            requestHeaders: [
+              { header: 'Origin', operation: 'set', value: 'http://localhost' },
+            ],
+            responseHeaders: [
+              { header: 'Access-Control-Allow-Origin', operation: 'set', value: '*' },
+              { header: 'Access-Control-Allow-Methods', operation: 'set', value: 'GET, POST, OPTIONS' },
+              { header: 'Access-Control-Allow-Headers', operation: 'set', value: '*' },
+            ],
+          },
+          condition: {
+            urlFilter: '||localhost:11434/*',
+            resourceTypes: ['xmlhttprequest', 'other'],
+          },
+        },
+        {
+          id: 11435,
+          priority: 1,
+          action: {
+            type: 'modifyHeaders',
+            requestHeaders: [
+              { header: 'Origin', operation: 'set', value: 'http://127.0.0.1' },
+            ],
+            responseHeaders: [
+              { header: 'Access-Control-Allow-Origin', operation: 'set', value: '*' },
+              { header: 'Access-Control-Allow-Methods', operation: 'set', value: 'GET, POST, OPTIONS' },
+              { header: 'Access-Control-Allow-Headers', operation: 'set', value: '*' },
+            ],
+          },
+          condition: {
+            urlFilter: '||127.0.0.1:11434/*',
+            resourceTypes: ['xmlhttprequest', 'other'],
+          },
+        },
+      ],
+    }).catch((err: unknown) => console.warn('[TabPilot] DNR rule setup:', err));
+  }
+
   // Forward orchestrator events to sidepanel
   orchestrator.subscribe((event) => {
     browser.runtime

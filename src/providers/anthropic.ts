@@ -204,12 +204,12 @@ export class AnthropicAdapter extends BaseAdapter {
   private createErrorFromStatus(status: number, errData: any): ProviderError {
     const rawMessage = errData?.error?.message || errData?.message || JSON.stringify(errData);
 
-    if (status === 401) {
+    if (status === 401 || status === 403) {
       return new ProviderError(
         'INVALID_KEY',
         `Anthropic authentication failed: ${rawMessage}`,
         401,
-        'Check that your Anthropic Claude API key is correct in TabPilot settings.'
+        'Check that your Anthropic Claude API key is correct in TabPilot settings and has sufficient credit balance.'
       );
     }
     if (status === 404) {

@@ -16,6 +16,7 @@ export default defineConfig({
         'activeTab',
         'tabs',
         'scripting',
+        'declarativeNetRequest',
         ...(isFirefox ? [] : ['sidePanel']),
       ],
       optional_permissions: isFirefox ? [] : ['debugger'],

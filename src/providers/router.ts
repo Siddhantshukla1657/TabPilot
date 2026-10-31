@@ -1,4 +1,4 @@
-import { getRoleMappings, getStoredProviders } from '@/storage/local';
+import { getRoleMappings, getStoredProviders, saveProvider } from '@/storage/local';
 import {
   ChatCompletionRequest,
   ChatCompletionResponse,
@@ -64,9 +64,22 @@ export class ModelRouter {
       );
     }
 
+    let finalModel = selectedModel || selectedProvider.defaultModel;
+    if (selectedProvider.kind === 'ollama') {
+      try {
+        const adapter = createProviderAdapter(selectedProvider);
+        const models = adapter.listModels ? await adapter.listModels() : [];
+        if (models.length > 0 && (!finalModel || finalModel === 'llama3.2' || !models.includes(finalModel))) {
+          finalModel = models[0];
+        }
+      } catch {
+        // ignore
+      }
+    }
+
     return {
       provider: selectedProvider,
-      model: selectedModel || selectedProvider.defaultModel,
+      model: finalModel,
     };
   }
 
@@ -104,6 +117,19 @@ export class ModelRouter {
         ...provider,
         apiKey: provider.apiKey.trim().replace(/^["']|["']$/g, '').replace(/^Bearer\s+/i, ''),
       };
+    }
+
+    if (provider.kind === 'ollama') {
+      try {
+        const tempAdapter = createProviderAdapter(provider);
+        const models = tempAdapter.listModels ? await tempAdapter.listModels() : [];
+        if (models.length > 0 && (!model || model === 'llama3.2' || !models.includes(model))) {
+          model = models[0];
+          await saveProvider({ ...provider, defaultModel: model, enabled: true });
+        }
+      } catch {
+        // ignore
+      }
     }
 
     const adapter = createProviderAdapter(provider);

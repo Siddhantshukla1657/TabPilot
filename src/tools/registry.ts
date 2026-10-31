@@ -8,6 +8,7 @@ import {
   PageSelectSchema,
   PageTypeSchema,
   PageWaitSchema,
+  VideoControlSchema,
 } from './schemas';
 
 export const CORE_TOOLS: ToolDefinition[] = [
@@ -230,6 +231,8 @@ export function validateToolArgs(toolName: string, rawArgs: unknown): Record<str
       return PageWaitSchema.parse(rawArgs);
     case 'page_screenshot':
       return PageScreenshotSchema.parse(rawArgs);
+    case 'video_control':
+      return VideoControlSchema.parse(rawArgs);
     case 'done':
       return DoneSchema.parse(rawArgs);
     default:
@@ -239,4 +242,3 @@ export function validateToolArgs(toolName: string, rawArgs: unknown): Record<str
       return {};
   }
 }
-

@@ -48,10 +48,13 @@ export function ErrorCard({
   // Compute category, title and recommendations
   const isAuthError =
     meta?.status === 401 ||
+    meta?.status === 403 ||
     meta?.code === 'INVALID_KEY' ||
     message.toLowerCase().includes('authentication') ||
     message.toLowerCase().includes('missing authentication header') ||
-    message.toLowerCase().includes('invalid api key');
+    message.toLowerCase().includes('invalid api key') ||
+    message.toLowerCase().includes('authorization failed') ||
+    message.toLowerCase().includes('forbidden');
 
   const isTabDisconnected =
     meta?.code === 'TAB_DISCONNECTED' ||

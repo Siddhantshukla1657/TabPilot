@@ -38,7 +38,27 @@ export class OpenAICompatAdapter extends BaseAdapter {
     const base = this.cleanBaseUrl();
     const headers = this.getHeaders();
 
-    // Standard OpenAI models endpoint
+    // If Ollama, try /api/tags first (Ollama's native endpoint)
+    if (this.config.kind === 'ollama') {
+      const hostUrl = base.replace(/\/v1$/, '');
+      try {
+        const res = await this.fetchWithRetry(`${hostUrl}/api/tags`, {
+          method: 'GET',
+          headers,
+        });
+        if (res.ok) {
+          const data = await res.json();
+          if (Array.isArray(data.models)) {
+            const names = data.models.map((m: any) => m.name).filter(Boolean);
+            if (names.length > 0) return names;
+          }
+        }
+      } catch {
+        // Fall through to /models
+      }
+    }
+
+    // Standard OpenAI models endpoint (/v1/models)
     try {
       const res = await this.fetchWithRetry(`${base}/models`, {
         method: 'GET',
@@ -51,24 +71,8 @@ export class OpenAICompatAdapter extends BaseAdapter {
           return data.data.map((m: any) => m.id || m.name).filter(Boolean);
         }
       }
-    } catch {
-      // Ignore and try Ollama fallback if kind is ollama
-    }
-
-    if (this.config.kind === 'ollama') {
-      try {
-        const hostUrl = base.replace(/\/v1$/, '');
-        const res = await this.fetchWithRetry(`${hostUrl}/api/tags`, {
-          method: 'GET',
-          headers,
-        });
-        if (res.ok) {
-          const data = await res.json();
-          if (Array.isArray(data.models)) {
-            return data.models.map((m: any) => m.name).filter(Boolean);
-          }
-        }
-      } catch (err) {
+    } catch (err) {
+      if (this.config.kind === 'ollama') {
         this.handleFetchError(err);
       }
     }
@@ -241,17 +245,29 @@ export class OpenAICompatAdapter extends BaseAdapter {
   }
 
   private createErrorFromStatus(status: number, errData: any): ProviderError {
-    const rawMessage = errData?.error?.message || errData?.message || JSON.stringify(errData);
+    const rawMessage =
+      errData?.error?.message ||
+      errData?.detail ||
+      errData?.message ||
+      (typeof errData === 'string' ? errData : JSON.stringify(errData));
 
-    if (status === 401) {
+    if (this.config.kind === 'ollama' && (status === 403 || status === 0)) {
+      return new ProviderError(
+        'ORIGIN_REJECTED',
+        'Ollama rejected the browser connection (CORS origin forbidden).',
+        status,
+        'Ollama requires cross-origin permissions for browser extensions. Run: [System.Environment]::SetEnvironmentVariable("OLLAMA_ORIGINS", "*", "User") and restart Ollama from the Windows system tray.'
+      );
+    }
+    if (status === 401 || status === 403) {
       return new ProviderError(
         'INVALID_KEY',
         `Authentication failed: ${rawMessage}`,
         401,
-        'Please verify that your API key is correct in TabPilot settings.'
+        'Please verify that your API key is correct in TabPilot settings, active, and has sufficient credits or endpoint entitlements.'
       );
     }
-    if (status === 404) {
+    if (status === 404 || status === 410) {
       return new ProviderError(
         'MODEL_NOT_FOUND',
         `Model not found: ${rawMessage}`,

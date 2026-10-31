@@ -16,6 +16,8 @@ import {
   ChevronDown,
   ChevronUp,
   Check,
+  Eye,
+  EyeOff,
 } from 'lucide-react';
 import { IPCMessage, IPCResponse } from '@/types/ipc';
 import { OrchestratorEvent } from '@/core/orchestrator';
@@ -63,6 +65,9 @@ export function App() {
   const [providersList, setProvidersList] = useState<ProviderConfig[]>([]);
   const [selectedProviderId, setSelectedProviderId] = useState('openai');
   const [apiKeyInput, setApiKeyInput] = useState('');
+  const [showKey, setShowKey] = useState(false);
+  const [ollamaModels, setOllamaModels] = useState<string[]>([]);
+  const [fetchingOllamaModels, setFetchingOllamaModels] = useState(false);
   const [savingKey, setSavingKey] = useState(false);
   const [keySavedToast, setKeySavedToast] = useState(false);
   const [testingProvider, setTestingProvider] = useState(false);
@@ -209,6 +214,40 @@ export function App() {
     }
   };
 
+  const fetchOllamaModels = useCallback(async () => {
+    setFetchingOllamaModels(true);
+    try {
+      const resp = (await browser.runtime.sendMessage({
+        type: 'models.list',
+        providerId: 'ollama',
+      } as IPCMessage)) as any;
+      if (resp?.models && Array.isArray(resp.models) && resp.models.length > 0) {
+        setOllamaModels(resp.models);
+        setActiveModel((cur) => {
+          const nextModel = resp.models.includes(cur) ? cur : resp.models[0];
+          const target = providersList.find((p) => p.id === 'ollama');
+          if (target && target.defaultModel !== nextModel) {
+            browser.runtime.sendMessage({
+              type: 'provider.save',
+              config: { ...target, defaultModel: nextModel, enabled: true },
+            } as IPCMessage).catch(() => null);
+          }
+          return nextModel;
+        });
+      }
+    } catch (err) {
+      console.warn('Failed to fetch Ollama models:', err);
+    } finally {
+      setFetchingOllamaModels(false);
+    }
+  }, [providersList]);
+
+  useEffect(() => {
+    if (showConfig && selectedProviderId === 'ollama') {
+      fetchOllamaModels();
+    }
+  }, [showConfig, selectedProviderId, fetchOllamaModels]);
+
   // Quick save provider key directly from the side panel
   const handleQuickSaveProvider = async (e?: React.FormEvent) => {
     if (e) e.preventDefault();
@@ -266,6 +305,21 @@ export function App() {
       } as IPCMessage)) as any;
       if (resp?.result) {
         setTestResult(resp.result);
+        if (resp.result.availableModels && resp.result.availableModels.length > 0) {
+          if (selectedProviderId === 'ollama') {
+            setOllamaModels(resp.result.availableModels);
+          }
+          if (!resp.result.availableModels.includes(activeModel)) {
+            setActiveModel(resp.result.availableModels[0]);
+            const target = providersList.find((p) => p.id === selectedProviderId);
+            if (target) {
+              browser.runtime.sendMessage({
+                type: 'provider.save',
+                config: { ...target, defaultModel: resp.result.availableModels[0], enabled: true },
+              } as IPCMessage).catch(() => null);
+            }
+          }
+        }
       }
     } catch (err: any) {
       setTestResult({ ok: false, message: err?.message || String(err) });
@@ -555,6 +609,9 @@ export function App() {
                   setTestResult(null);
                   const p = providersList.find((x) => x.id === id);
                   setApiKeyInput(p?.apiKey || '');
+                  if (id === 'ollama') {
+                    fetchOllamaModels();
+                  }
                   if (p) {
                     setActiveProvider(p.name);
                     setActiveModel(p.defaultModel);
@@ -569,16 +626,86 @@ export function App() {
               >
                 {providersList.map((p) => (
                   <option key={p.id} value={p.id}>
-                    {p.name} {p.apiKey ? '✓' : ''}
+                    {p.name} {p.apiKey || p.kind === 'ollama' ? '✓' : ''}
                   </option>
                 ))}
               </select>
 
-              {selectedProviderId !== 'ollama' && (
+              {selectedProviderId === 'ollama' ? (
+                <div className="space-y-2 p-2.5 rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700">
+                  <div className="flex items-center justify-between">
+                    <span className="text-[11px] font-semibold text-slate-800 dark:text-slate-200">
+                      Ollama Local Model
+                    </span>
+                    <button
+                      type="button"
+                      onClick={fetchOllamaModels}
+                      disabled={fetchingOllamaModels}
+                      className="text-[10px] text-brand-600 dark:text-brand-400 hover:underline flex items-center gap-1 disabled:opacity-50"
+                    >
+                      <RefreshCw className={`w-2.5 h-2.5 ${fetchingOllamaModels ? 'animate-spin' : ''}`} />
+                      {fetchingOllamaModels ? 'Fetching…' : 'Refresh Models'}
+                    </button>
+                  </div>
+
+                  <div className="flex gap-1.5 items-center">
+                    {ollamaModels.length > 0 ? (
+                      <select
+                        value={activeModel}
+                        onChange={(e) => {
+                          const m = e.target.value;
+                          setActiveModel(m);
+                          const target = providersList.find((p) => p.id === 'ollama');
+                          if (target) {
+                            browser.runtime.sendMessage({
+                              type: 'provider.save',
+                              config: { ...target, defaultModel: m, enabled: true },
+                            } as IPCMessage).catch(() => null);
+                          }
+                        }}
+                        className="flex-1 text-xs font-mono px-2 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100"
+                      >
+                        {ollamaModels.map((m) => (
+                          <option key={m} value={m}>
+                            {m}
+                          </option>
+                        ))}
+                      </select>
+                    ) : (
+                      <input
+                        type="text"
+                        value={activeModel}
+                        onChange={(e) => {
+                          const m = e.target.value;
+                          setActiveModel(m);
+                          const target = providersList.find((p) => p.id === 'ollama');
+                          if (target) {
+                            browser.runtime.sendMessage({
+                              type: 'provider.save',
+                              config: { ...target, defaultModel: m, enabled: true },
+                            } as IPCMessage).catch(() => null);
+                          }
+                        }}
+                        placeholder="e.g. gemma4:latest"
+                        className="flex-1 text-xs font-mono px-2 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100"
+                      />
+                    )}
+                    <button
+                      type="button"
+                      onClick={handleTestProvider}
+                      disabled={testingProvider}
+                      className="px-2.5 py-1.5 text-xs font-semibold rounded-lg bg-brand-600 hover:bg-brand-700 text-white transition shrink-0 disabled:opacity-50"
+                    >
+                      {testingProvider ? 'Testing…' : 'Test'}
+                    </button>
+                  </div>
+                </div>
+              ) : (
                 <div className="flex gap-1.5">
-                  <input
-                    type="password"
-                    value={apiKeyInput}
+                  <div className="relative flex-1">
+                    <input
+                      type={showKey ? 'text' : 'password'}
+                      value={apiKeyInput}
                     onChange={(e) => {
                       const val = e.target.value;
                       setApiKeyInput(val);
@@ -599,8 +726,17 @@ export function App() {
                       }
                     }}
                     placeholder="Paste API Key (sk-...)"
-                    className="flex-1 text-xs font-mono px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-slate-100"
-                  />
+                    className="w-full text-xs font-mono pl-2.5 pr-8 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-1 focus:ring-brand-500"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowKey((v) => !v)}
+                      title={showKey ? 'Hide API key' : 'Show API key'}
+                      className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition"
+                    >
+                      {showKey ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+                    </button>
+                  </div>
                   <button
                     type="submit"
                     disabled={savingKey}

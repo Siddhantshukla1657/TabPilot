@@ -232,7 +232,30 @@ RULES:
         }
 
         const toolCall = toolCalls[0];
-        const validatedArgs = validateToolArgs(toolCall.name, toolCall.arguments);
+        let validatedArgs: Record<string, unknown>;
+        try {
+          validatedArgs = validateToolArgs(toolCall.name, toolCall.arguments);
+        } catch (validationErr: any) {
+          const validationMsg = validationErr?.issues
+            ? validationErr.issues.map((i: any) => `${i.path.join('.') || 'param'}: ${i.message}`).join(', ')
+            : validationErr?.message || String(validationErr);
+
+          messages.push({
+            role: 'assistant',
+            content: completion.text || `Called ${toolCall.name}`,
+            toolCalls: [toolCall],
+          });
+          messages.push({
+            role: 'tool',
+            name: toolCall.name,
+            toolCallId: toolCall.id,
+            content: JSON.stringify({
+              status: 'error',
+              error: `Invalid tool arguments for "${toolCall.name}": ${validationMsg}. Please provide valid arguments.`,
+            }),
+          });
+          continue;
+        }
 
         // Check if finished
         if (toolCall.name === 'done') {

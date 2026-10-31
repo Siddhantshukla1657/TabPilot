@@ -46,7 +46,7 @@ describe('OpenAICompatAdapter', () => {
       },
     };
 
-    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce({
+    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockResolvedValue({
       ok: true,
       status: 200,
       json: async () => mockResponse,
@@ -84,7 +84,7 @@ describe('OpenAICompatAdapter', () => {
   });
 
   it('maps 401 error to INVALID_KEY with helpful message', async () => {
-    vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce({
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue({
       ok: false,
       status: 401,
       json: async () => ({ error: { message: 'Incorrect API key provided' } }),
@@ -109,7 +109,7 @@ describe('OpenAICompatAdapter', () => {
       enabled: true,
     };
 
-    vi.spyOn(globalThis, 'fetch').mockRejectedValueOnce(
+    vi.spyOn(globalThis, 'fetch').mockRejectedValue(
       new TypeError('Failed to fetch (CORS / origin blocked)')
     );
 
@@ -122,4 +122,3 @@ describe('OpenAICompatAdapter', () => {
     });
   });
 });
-
